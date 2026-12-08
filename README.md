@@ -7,11 +7,12 @@ Driver development for the Synaptics USB reader `06cb:00f3` in the Fujitsu FMVWG
 Build with a C11 compiler and the libusb-1.0 development files. Run with access to the reader's USB device node.
 
 ```sh
-cc -std=c11 -Wall -Wextra -Werror reader-version.c -lusb-1.0 -o /tmp/wu2g-reader-version
-/tmp/wu2g-reader-version
+probe_dir=$(mktemp -d)
+cc -std=c11 -Wall -Wextra -Werror reader-version.c -lusb-1.0 -o "$probe_dir/reader-version"
+"$probe_dir/reader-version"
 ```
 
-The probe claims interface 0 and issues the version request used by libfprint. It prints the firmware version and product number. It neither reads fingerprints nor changes pairing or firmware.
+Use this probe while the reader is idle. Sending the plaintext version command during an existing TLS session can close that session. The probe claims interface 0 and issues the version request used by libfprint. It prints the firmware version and product number. It neither reads fingerprints nor changes pairing or firmware.
 
 ## Results on the FMVWGU28
 
