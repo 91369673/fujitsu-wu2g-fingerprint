@@ -1,6 +1,6 @@
 # Fujitsu LIFEBOOK WU2/G fingerprint reader
 
-Driver development for the Synaptics USB reader `06cb:00f3` in the Fujitsu FMVWGU28. The isolated Tudor build detects this exact device on the test laptop. The read-only probe reports advanced security enabled and the sensor already provisioned. Enrollment succeeded on the test laptop, and fprintd listed the enrolled finger again after a daemon restart. Physical match and rejection tests are pending.
+Driver development for the Synaptics USB reader `06cb:00f3` in the Fujitsu FMVWGU28. The isolated Tudor build detects this exact device on the test laptop. The read-only probe reports advanced security enabled and the sensor already provisioned. On the test laptop, the driver enrolled a right index finger, matched it after a daemon restart and rejected a confirmed unenrolled left little finger.
 
 ## Read the sensor version
 
@@ -18,6 +18,8 @@ Use this probe while the reader is idle. Sending the plaintext version command d
 
 On 8 December 2026, the sensor returned firmware **10.1**, product **65**, on Omarchy kernel 7.3.6-11. The installed libfprint 1.94.100 did not enumerate the reader. A private test build with the USB ID added to the Synaptics BMKT driver reached the device. Its first fingerprint initialization command returned only the two-byte status **0x0401**. The driver could not initialize the reader.
 
+The Tudor runtime was tested through the normal fprintd API with a per-boot systemd override. Enrollment completed and the enrolled finger remained listed after restarting the daemon. In the attended tests, the right index finger returned `verify-match` and the confirmed left little finger returned `verify-no-match`. One earlier attempt timed out, one right-index attempt returned no match, and one run gave a match with the finger used uncertain. The controlled left-finger check was run separately. These observations cover one sensor, one enrollment, and a service restart. Reboot persistence and desktop login were not tested.
+
 The failed ID-only patch and its hardware smoke test are in `experiments/bmkt/` for reproducibility. Apply the patch against [libfprint v1.94.100](https://gitlab.freedesktop.org/libfprint/libfprint/-/tree/v1.94.100). Point LD_LIBRARY_PATH at the compiled library when running the smoke test with system Python, PyGObject and the FPrint 2.0 typelib. The patched library was tested outside the system login stack. This experiment is unsuitable for installation as a working driver.
 
 ## Build the Tudor driver and daemon
@@ -30,7 +32,7 @@ Pairing a previously provisioned sensor may invalidate another OS's enrollments.
 
 ## Enable the driver on Omarchy
 
-Run these commands from the repository root after building. Set `runtime` to the absolute runtime directory printed by the build. These instructions target an existing fprintd installation on a laptop using this sensor. This build includes the Tudor driver only. The service uses the distro's D-Bus policy, systemd sandbox and fingerprint storage directory.
+Run these commands from the repository root after building. Set `runtime` to the absolute runtime directory printed by the build. These instructions target an existing fprintd installation on a laptop using this sensor. This build includes the Tudor driver only. The service uses the distro's D-Bus policy, systemd sandbox and fingerprint storage directory. These optional system-wide steps keep the custom daemon active across reboots. The operator is responsible for rebuilding it when upstream security fixes or dependency changes require it.
 
 ```sh
 sudo install -d -o root -g root -m 0755 /opt/wu2g-fingerprint
