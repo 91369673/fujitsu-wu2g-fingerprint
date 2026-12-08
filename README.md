@@ -1,6 +1,6 @@
 # Fujitsu LIFEBOOK WU2/G fingerprint reader
 
-Driver development for the Synaptics USB reader `06cb:00f3` in the Fujitsu FMVWGU28. The isolated Tudor build detects this exact device on the test laptop. The read-only probe reports advanced security enabled and the sensor already provisioned. Fingerprint enrollment and verification are pending.
+Driver development for the Synaptics USB reader `06cb:00f3` in the Fujitsu FMVWGU28. The isolated Tudor build detects this exact device on the test laptop. The read-only probe reports advanced security enabled and the sensor already provisioned. Enrollment succeeded on the test laptop, and fprintd listed the enrolled finger again after a daemon restart. Physical match and rejection tests are pending.
 
 ## Read the sensor version
 
@@ -27,5 +27,23 @@ The [Tudor libfprint fork](https://github.com/vojtapl/libfprint/tree/6e8724c994f
 Install the usual Arch build tools, Meson, Ninja, glib2-devel, libgusb, OpenSSL development files, Cairo, gettext, systemd and polkit development files, then run `./build.sh` as an ordinary user. The final output gives the runtime directory. The build runs outside the login stack and does not install system files. For a discovery-only test run `LD_LIBRARY_PATH=/path/to/runtime /usr/bin/python check-discovery.py` with PyGObject and the distro FPrint and GUsb typelibs installed.
 
 Pairing a previously provisioned sensor may invalidate another OS's enrollments. The discovery test stops before pairing. The first enrollment requires the matching daemon with persistent pairing storage.
+
+## Enable the driver on Omarchy
+
+Run these commands from the repository root after building. Set `runtime` to the absolute runtime directory printed by the build. These instructions target an existing fprintd installation on a laptop using this sensor. This build includes the Tudor driver only. The service uses the distro's D-Bus policy, systemd sandbox and fingerprint storage directory.
+
+```sh
+sudo install -d -o root -g root -m 0755 /opt/wu2g-fingerprint
+sudo install -o root -g root -m 0755 "$runtime/fprintd" /opt/wu2g-fingerprint/
+sudo install -o root -g root -m 0644 "$runtime/libfprint-2.so.2" /opt/wu2g-fingerprint/
+sudo install -D -m 0644 /etc/fprintd.conf /opt/wu2g-fingerprint/etc/fprintd.conf
+sudo install -D -m 0644 wu2g-driver.conf /etc/systemd/system/fprintd.service.d/80-wu2g.conf
+sudo systemctl daemon-reload
+sudo systemctl restart fprintd.service
+```
+
+Use the desktop's normal fingerprint enrollment dialog or `fprintd-enroll -f right-index-finger`. After enrollment, restart fprintd and run `fprintd-verify -f right-index-finger` twice. Use the enrolled finger first and an unenrolled finger second. The expected results are `verify-match` and `verify-no-match`. PAM configuration is separate from driver installation.
+
+To return to the packaged daemon, remove only the `80-wu2g.conf` drop-in added above, reload systemd and restart fprintd. Keep the root-only pairing state in /var/lib/fprint for future use. Run the version probe only while the reader is idle.
 
 The probe follows the [upstream Synaptics driver](https://gitlab.freedesktop.org/libfprint/libfprint/-/tree/v1.94.100/libfprint/drivers/synaptics). Local project code is LGPL-2.1-or-later. External components retain their respective licenses.
