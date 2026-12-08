@@ -1,0 +1,10 @@
+--- a/libfprint/drivers/synaptics/synaptics.c
++++ b/libfprint/drivers/synaptics/synaptics.c
+@@ -38,6 +38,7 @@
+   { .vid = SYNAPTICS_VENDOR_ID,  .pid = 0x00DF,  },
+   { .vid = SYNAPTICS_VENDOR_ID,  .pid = 0x00E9,  },
+   { .vid = SYNAPTICS_VENDOR_ID,  .pid = 0x00F0,  },
++  { .vid = SYNAPTICS_VENDOR_ID,  .pid = 0x00F3,  },
+   { .vid = SYNAPTICS_VENDOR_ID,  .pid = 0x00F9,  },
+   { .vid = SYNAPTICS_VENDOR_ID,  .pid = 0x00FC,  },
+   { .vid = SYNAPTICS_VENDOR_ID,  .pid = 0x0100,  },
